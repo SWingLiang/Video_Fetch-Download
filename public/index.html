@@ -14,7 +14,7 @@ input,select,button{width:100%;padding:15px;border:1px solid #25536b;border-radi
 <footer>仅保存自己拥有或获准下载的素材。<span>yt-dlp</span></footer></main>
 <script>
 const $=s=>document.querySelector(s), statusBox=$('output'), local=location.hostname==='127.0.0.1'
-const api='',mode=$('#mode'),key=$('#key'),button=$('button')
+const api='https://film-fetch-wing-api.onrender.com',mode=$('#mode'),key=$('#key'),button=$('button')
 let code=local?location.hash.slice(1):''
 if(code)history.replaceState(null,'','/')
 mode.value=api&&!local?'cloud':'local'
