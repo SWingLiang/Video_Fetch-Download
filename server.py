@@ -7,7 +7,7 @@ base = Path(__file__).resolve().parent
 src = Path.home() / "Desktop/yt-dlp-master"
 dest = Path.home() / "Downloads/NuoFetch"
 local = "http://127.0.0.1:18765"
-origins = {local, os.getenv("NUO_SITE", local)}
+origins = {local, "https://nuo-fetch.netlify.app", "https://6b33e2082c393d48e1e7fc7d--nuo-fetch.netlify.app", os.getenv("NUO_SITE", local)}
 token = secrets.token_urlsafe(18)
 lock = threading.Lock()
 
