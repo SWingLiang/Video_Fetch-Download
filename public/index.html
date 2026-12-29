@@ -4,21 +4,76 @@
 body:before{content:"";position:fixed;inset:45% 0 0;background:linear-gradient(#26c9ed17 1px,transparent 1px),linear-gradient(90deg,#26c9ed17 1px,transparent 1px);background-size:34px 30px;mask-image:linear-gradient(transparent,black);z-index:-1}
 main{width:min(92%,640px);padding:36px 0}header,footer{display:flex;justify-content:space-between;align-items:center;color:#8bb4c6;font:12px monospace;letter-spacing:1px}b,label{color:#d9ad55}h1{font-size:clamp(32px,6vw,54px);margin:36px 0 8px}span,output{color:#26c9ed}p,small{color:#a2c6d5;line-height:1.7}form{background:#061824ea;padding:clamp(20px,5vw,36px);border:1px solid #176383;border-top:3px solid #26c9ed;border-radius:8px;margin:26px 0;box-shadow:0 18px 60px #0005}
 input,select,button{width:100%;padding:15px;border:1px solid #25536b;border-radius:5px;background:#020a11;color:inherit;font:inherit;margin:10px 0 22px}label{font-size:14px}button{background:#26c9ed;color:#020910;font-weight:bold;cursor:pointer}button:disabled{opacity:.5}output{display:block;text-align:center;overflow-wrap:anywhere}summary{cursor:pointer;color:#a2c6d5;font-size:14px}footer{letter-spacing:0}
+#manage button{width:auto;margin:0 12px 6px 0;padding:8px 0;color:#26c9ed;font-size:14px;border:none;background:none}#manage button:hover{text-decoration:underline}#manage #forget{color:#edbc86}#key{margin-bottom:6px}#manage small{display:block;margin-bottom:6px}
 </style>
 <main><header><b>◈　DARTBLAB</b>PERSONAL ARCHIVE　/　02</header>
 <h1>采影 <span>FILM FETCH</span></h1><p id="hint"></p>
 <form><label>下载方式<select id="mode"><option value="local">本机 · 保存到电脑</option><option value="cloud">云端 · 保存到当前设备</option></select></label><label>01　视频链接<input id="url" required type="url" placeholder="https://…"></label>
 <label>02　保存规格<select id="quality"><option value="best">最佳可用画质 · 含音频</option><option value="720">最高 720p · 含音频</option><option value="audio">仅音频 · 原格式</option></select></label>
-<label id="caption" for="key"></label><input type="password" id="key" autocomplete="off"><small id="help"></small><div style="height:12px"></div>
+<label id="caption" for="key"></label><input type="password" id="key" autocomplete="off"><div id="manage" hidden>
+<small id="note" role="status"></small>
+<button type="button" id="saveKey">验证并记住此设备</button>
+<button type="button" id="editKey" hidden>更新访问码</button>
+<button type="button" id="forget" hidden>清除本机记录</button>
+</div><small id="help"></small><div style="height:12px"></div>
 <button>↓　开始下载</button><output aria-live="polite">等待链接</output></form>
 <footer>仅保存自己拥有或获准下载的素材。<span>yt-dlp</span></footer></main>
 <script>
 const $=s=>document.querySelector(s), statusBox=$('output'), local=location.hostname==='127.0.0.1'
-const api='https://film-fetch-wing-api.onrender.com',mode=$('#mode'),key=$('#key'),button=$('button')
+const api='https://film-fetch-wing-api.onrender.com',mode=$('#mode'),key=$('#key'),button=$('button:not([type])')
 let code=local?location.hash.slice(1):''
 if(code)history.replaceState(null,'','/')
 mode.value=api&&!local?'cloud':'local'
+const slot='film-fetch.access.v1',save=$('#saveKey'),edit=$('#editKey'),forget=$('#forget'),note=$('#note')
+let saved='',editing=false
+function refreshKey(){
+ const cloud=mode.value==='cloud'
+ $('#manage').hidden=!cloud
+ key.hidden=cloud&&!!saved&&!editing
+ save.hidden=key.hidden
+ edit.hidden=forget.hidden=!saved
+ edit.textContent=editing?'取消更新':'更新访问码'
+ save.textContent=editing?'验证并更新':'验证并记住此设备'
+ note.textContent=key.hidden?'已记住此设备，下载时自动使用。':editing?'请输入新访问码，验证成功后替换。':'可直接下载。仅在私人设备上保存，访问码将存于此浏览器。'
+}
+function busy(value){
+ for(const x of [mode,key,save,edit,forget,button])x.disabled=value
+}
+edit.onclick=()=>{
+ editing=!editing
+ key.value=''
+ refreshKey()
+ if(editing)key.focus()
+ statusBox.textContent='等待链接'
+}
+forget.onclick=()=>{
+ try{localStorage.removeItem(slot)}catch{note.textContent='无法清除，请在浏览器中清除此站点数据。';return}
+ saved=key.value=''
+ editing=false
+ refreshKey()
+ statusBox.textContent='已清除本浏览器保存的访问码'
+}
+save.onclick=async()=>{
+ const candidate=key.value.trim()
+ if(!candidate){key.focus();note.textContent='请先输入访问码';return}
+ busy(true)
+ note.textContent='正在验证访问码…'
+ try{
+ const r=await fetch(api+'/verify',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+candidate},signal:AbortSignal.timeout(120000)})
+ if(!r.ok||await r.text()!=='verified'){note.textContent=r.status===403?'访问码不正确，未保存。':'暂时无法验证，未保存。';return}
+ try{localStorage.setItem(slot,candidate)}catch{note.textContent='浏览器禁止保存，可直接下载。';return}
+ saved=candidate
+ key.value=''
+ editing=false
+ refreshKey()
+ statusBox.textContent='验证成功'
+ }catch{note.textContent='无法连接云端，未保存。请稍后重试。'}
+ finally{busy(false)}
+}
 mode.onchange=()=>{
+ editing=false
+ try{saved=local?'':localStorage.getItem(slot)||''}catch{saved=''}
+ refreshKey()
  const c=mode.value==='cloud'
  key.value=c?'':code
  $('#hint').textContent=c?'YouTube · Bilibili · Vimeo　/　单条视频，最大 100 MiB':'视频将保存到电脑的 Downloads / NuoFetch。'
@@ -28,15 +83,17 @@ mode.onchange=()=>{
  statusBox.textContent=button.disabled?'等待云端部署':'等待链接'
 }
 mode.onchange()
+window.addEventListener('storage',e=>{if((!e.key||e.key===slot)&&!mode.disabled)mode.onchange()})
 $('form').onsubmit=async e=>{
  e.preventDefault()
  const c=mode.value==='cloud'
  if(c&&!api)return
- if(!key.value.trim()){key.focus();statusBox.textContent='请输入连接码或访问码';return}
- button.disabled=mode.disabled=true
+ const active=c&&key.hidden?saved:key.value.trim()
+ if(!active){key.focus();statusBox.textContent='请输入连接码或访问码';return}
+ busy(true)
  statusBox.textContent='正在解析并下载，请保持页面打开…'
  try{
- const r=await fetch((c?api:'http://127.0.0.1:18765')+'/save',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+key.value.trim(),'Content-Type':'application/json'},body:JSON.stringify({url:$('#url').value.trim(),quality:$('#quality').value}),signal:AbortSignal.timeout(320000)})
+ const r=await fetch((c?api:'http://127.0.0.1:18765')+'/save',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+active,'Content-Type':'application/json'},body:JSON.stringify({url:$('#url').value.trim(),quality:$('#quality').value}),signal:AbortSignal.timeout(320000)})
  if(!r.ok||!c){statusBox.textContent=(await r.text()).slice(0,150);return}
  if(r.headers.get('content-type')!=='application/octet-stream')throw Error()
  statusBox.textContent='正在接收文件…'
@@ -49,6 +106,6 @@ $('form').onsubmit=async e=>{
  a.click()
  setTimeout(()=>{URL.revokeObjectURL(a.href);if(a.isConnected)statusBox.textContent='请查看浏览器下载记录'},120000)
  }catch{statusBox.textContent=c?'服务连接失败或超时，请稍后重试':'请运行 start.cmd，并允许浏览器访问本机服务。'}
- finally{button.disabled=mode.disabled=false}
+ finally{busy(false)}
 }
 </script></html>
