@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: film-fetch-wing-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: FILM_KEY
+        generateValue: true
