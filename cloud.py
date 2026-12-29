@@ -72,13 +72,15 @@ def app(e,start):
         return [msg.encode()]
     if e["PATH_INFO"]=="/health":
         return reply("200 OK","film-fetch")
-    if e["PATH_INFO"]!="/save" or e.get("HTTP_ORIGIN")!=SITE:
+    if e["PATH_INFO"] not in ("/save","/verify") or e.get("HTTP_ORIGIN")!=SITE:
         return reply("403 Forbidden","站点未授权")
     if e["REQUEST_METHOD"]=="OPTIONS":
         return reply("200 OK","")
     secret=os.getenv("FILM_KEY","")
     if len(secret)<24 or not hmac.compare_digest(e.get("HTTP_AUTHORIZATION","").encode(),("Bearer "+secret).encode()):
         return reply("403 Forbidden","请核对云端访问码")
+    if e["PATH_INFO"]=="/verify":
+        return reply("200 OK","verified") if e["REQUEST_METHOD"]=="POST" else reply("405 Method Not Allowed","")
     try:
         n=int(e.get("CONTENT_LENGTH") or 0)
         if e["REQUEST_METHOD"]!="POST" or not 0<n<=8192:
