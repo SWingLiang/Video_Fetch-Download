@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>采影 · Nuo Fetch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at center,#0b3248,#061925 44%,#020910 83%);color:#e7f8fc;font:16px "Microsoft YaHei",system-ui;min-height:100vh;display:grid;place-items:center}
+body:before{content:"";position:fixed;inset:45% 0 0;background:linear-gradient(#26c9ed17 1px,transparent 1px),linear-gradient(90deg,#26c9ed17 1px,transparent 1px);background-size:34px 30px;mask-image:linear-gradient(transparent,black);z-index:-1}
+main{width:min(92%,640px);padding:36px 0}header,footer{display:flex;justify-content:space-between;align-items:center;color:#8bb4c6;font:12px monospace;letter-spacing:1px}b,label{color:#d9ad55}h1{font-size:clamp(32px,6vw,54px);margin:36px 0 8px}span,output{color:#26c9ed}p,small{color:#a2c6d5;line-height:1.7}form{background:#061824ea;padding:clamp(20px,5vw,36px);border:1px solid #176383;border-top:3px solid #26c9ed;border-radius:8px;margin:26px 0;box-shadow:0 18px 60px #0005}
+input,select,button{width:100%;padding:15px;border:1px solid #25536b;border-radius:5px;background:#020a11;color:inherit;font:inherit;margin:10px 0 22px}label{font-size:14px}button{background:#26c9ed;color:#020910;font-weight:bold;cursor:pointer}button:disabled{opacity:.5}output{display:block;text-align:center;overflow-wrap:anywhere}summary{cursor:pointer;color:#a2c6d5;font-size:14px}footer{letter-spacing:0}
+</style>
+<main><header><b>◈　DARTBLAB</b>PERSONAL ARCHIVE　/　01</header>
+<h1>采影 <span>NUO FETCH</span></h1><p>粘贴单条视频链接，保存到电脑的 Downloads / NuoFetch。</p>
+<form><label>01　视频链接<input id="url" required type="url" placeholder="https://…"></label>
+<label>02　保存规格<select id="quality"><option value="best">最佳可用画质 · 含音频</option><option value="720">最高 720p · 含音频</option><option value="audio">仅音频 · 原格式</option></select></label>
+<details id="pair"><summary>连接本机下载服务</summary><small>运行 start.cmd，输入窗口中显示的本次连接码。</small><input aria-label="连接码" type="password" id="key" autocomplete="off"></details>
+<button>↓　开始下载</button><output aria-live="polite">等待链接</output></form>
+<footer>仅保存自己拥有或获准下载的素材。<span>yt-dlp</span></footer></main>
+<script>
+const $=s=>document.querySelector(s), statusBox=$('output'), local=location.hostname==='127.0.0.1'
+let code=local?location.hash.slice(1):''
+if(code)history.replaceState(null,'','/')
+$('#pair').open=!code
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ code=$('#key').value.trim()||code
+ if(!code){$('#pair').open=true;$('#key').focus();return}
+ $('button').disabled=true
+ statusBox.textContent='正在解析并下载，请保持页面打开…'
+ try{
+ const r=await fetch('http://127.0.0.1:18765/save',{method:'POST',headers:{Authorization:'Bearer '+code,'Content-Type':'application/json'},body:JSON.stringify({url:$('#url').value,quality:$('#quality').value})})
+ statusBox.textContent=await r.text()
+ if(r.status===403)$('#pair').open=true
+ }catch{statusBox.textContent='无法连接。请运行 start.cmd，检查站点授权及浏览器本地网络权限。'}
+ finally{$('button').disabled=false}
+}
+</script></html>
